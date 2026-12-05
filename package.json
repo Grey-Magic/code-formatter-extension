@@ -39,10 +39,10 @@
   "license": "MIT",
   "devDependencies": {
     "@types/chrome": "^0.0.268",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "esbuild": "^0.19.0",
-    "eslint": "^8.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
     "jsdom": "^28.1.0",
     "sass": "^1.69.0",
     "typescript": "^5.3.0",
@@ -78,8 +78,16 @@
     "@wasm-fmt/taplo_fmt": "^0.2.5",
     "@wasm-fmt/yamlfmt": "^0.2.1",
     "codemirror": "^6.0.2",
-    "js-beautify": "^1.14.0",
+    "js-beautify": "^1.15.4",
     "prettier": "^3.8.1"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "14.0.6",
+      "editorconfig": {
+        "minimatch": "11.0.10"
+      }
+    }
   },
   "homepage": "https://github.com/Grey-Magic/code-formatter-extension",
   "repository": {
