@@ -318,6 +318,11 @@ export async function createEditor(
   }
 
   const state = EditorState.create({ doc: code, extensions });
+  // If a previous editor exists, tear it down to avoid leaking its DOM +
+  // listeners before replacing the module-global reference.
+  if (editorInstance) {
+    editorInstance.destroy();
+  }
   editorInstance = new EditorView({ state, parent: container });
   return editorInstance;
 }

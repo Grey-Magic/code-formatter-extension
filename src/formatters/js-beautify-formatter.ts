@@ -46,24 +46,29 @@ export class JsBeautifyFormatter implements IFormatter {
 
       let formatted: string;
 
+      const jsBase = {
+        ...baseOptions,
+        space_in_paren: settings?.spaceInEmptyParens ?? false,
+        jslint_happy: false,
+        space_after_anon_function: true,
+        brace_style: "collapse,preserve-inline",
+        break_chained_methods: false,
+        keep_array_indentation: settings?.keepArrayIndentation ?? false,
+        unescape_strings: settings?.unescapeStrings ?? false,
+        comma_first: false,
+        operator_position: "before-newline",
+        space_before_conditional: true,
+        e4x: settings?.e4x ?? false,
+        // NOTE: js-beautify@1.14.0 has NO `quote_style`/`quote_char`, and
+        // `singleQuote`/`quoteStyle` cannot convert quote type. Quote control
+        // for web languages is Prettier-only. (Only `unescape_strings` applies.)
+      };
+
       switch (language.toLowerCase()) {
         case "javascript":
         case "typescript":
         case "json":
-          formatted = js_beautify(code, {
-            ...baseOptions,
-            space_in_paren: settings?.spaceInEmptyParens ?? false,
-            jslint_happy: false,
-            space_after_anon_function: true,
-            brace_style: "collapse,preserve-inline",
-            break_chained_methods: false,
-            keep_array_indentation: settings?.keepArrayIndentation ?? false,
-            unescape_strings: settings?.unescapeStrings ?? false,
-            comma_first: false,
-            operator_position: "before-newline",
-            space_before_conditional: true,
-            e4x: settings?.e4x ?? false,
-          });
+          formatted = js_beautify(code, jsBase);
           break;
 
         case "css":

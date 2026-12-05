@@ -47,6 +47,9 @@ export function createFileInput(): HTMLInputElement {
       const filesArray = Array.from(target.files);
       await handleFileSelection(filesArray);
     }
+    // Reset value so re-selecting the SAME file fires `change` again
+    // (otherwise no event fires on a no-op re-pick).
+    target.value = "";
   });
   fileInputElement = input;
   return input;

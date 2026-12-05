@@ -9,8 +9,9 @@ export interface FormatterSettings {
   unescapeStrings?: boolean;
   keepArrayIndentation?: boolean;
   quoteStyle?: "single" | "double" | "preserve";
+  /** WASM-specific quote style (e.g. ruff_fmt); separate from `quoteStyle`. */
+  quoteStyleWasm?: "single" | "double" | "preserve";
   keywordCase?: "upper" | "lower" | "preserve";
-  commaPosition?: "before" | "after";
   alignEntries?: boolean;
   alignComments?: boolean;
   indentTables?: boolean;
@@ -18,7 +19,7 @@ export interface FormatterSettings {
   formatOnPasteMinLength?: number;
   /** When true, compress (minify) instead of beautifying */
   minify?: boolean;
-  preferredFormatter?: "prettier" | "js-beautify" | "biome";
+  preferredFormatter?: string;
   lineWidth?: number;
 }
 

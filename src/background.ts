@@ -10,9 +10,11 @@ import {
   formatterRegistry,
   type FormatterSettings,
   type FormatResult,
+  normalizeLanguage,
 } from "./formatters";
 import type {
   ExtensionMessage,
+  ExtensionSettings,
   FormatMessage,
   FormatResponse,
   GetSupportedLanguagesResponse,
@@ -49,11 +51,10 @@ function validateSender(sender: chrome.runtime.MessageSender): {
   valid: boolean;
   error?: string;
 } {
+  // Only accept messages from the extension's own contexts (content scripts
+  // share our id). The previous `if (sender.url) return valid` branch made
+  // the origin check a no-op for any sender carrying a url.
   if (!sender.id || sender.id === chrome.runtime.id) {
-    return { valid: true };
-  }
-
-  if (sender.url) {
     return { valid: true };
   }
 
@@ -145,21 +146,11 @@ function hashKey(
   const settingsStr = JSON.stringify(settings ?? {});
   const str = `${language}:${settingsStr}:${code}`;
 
-  const SAMPLE_END = 8192;
-  const TAIL_LEN = 2048;
+  // Hash the ENTIRE string. Sampling only head + tail let two distinct inputs
+  // sharing prefix/suffix/length collide and return the wrong cached output.
   let hash = 5381;
-
-  const end = str.length < SAMPLE_END ? str.length : SAMPLE_END;
-  for (let i = 0; i < end; i++) {
+  for (let i = 0; i < str.length; i++) {
     hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-  }
-
-  if (str.length > SAMPLE_END) {
-    const start = str.length - TAIL_LEN;
-    for (let i = start; i < str.length; i++) {
-      hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
-    }
-    hash = ((hash << 5) + hash + str.length) | 0;
   }
 
   return hash.toString(36);
@@ -176,26 +167,58 @@ function convertSettings(
   // Get language-specific defaults if available
   const langDefaults = language ? LANGUAGE_DEFAULTS[language] : undefined;
 
-  // Parse indent size from settings
-  const indentSize =
-    typeof settings?.indentSize === "string"
-      ? parseInt(settings.indentSize as string, 10) || 2
-      : (settings?.indentSize ?? langDefaults?.indentSize ?? 2);
+  // ---- Per-language profiles (track 1) -----------------------------------
+  // Normalized language key. Per-language user overrides win over global
+  // settings; `formatterByLanguage` overrides `preferredFormatter` per lang;
+  // both layer on top of `LANGUAGE_DEFAULTS` then global defaults.
+  const langKey = language ? normalizeLanguage(language) : "";
+  const perLang = { ...(settings?.languageSettings?.[langKey] ?? {}) };
+  const merged: Partial<ExtensionSettings> = { ...(settings ?? {}), ...perLang };
 
-  // Build formatter settings with priority: user settings > language defaults > global defaults
-  return {
+  // Parse indent size from settings (allow string "2"/"4")
+  const rawIndent = merged.indentSize;
+  const indentSize =
+    typeof rawIndent === "string"
+      ? parseInt(rawIndent, 10) || 2
+      : (rawIndent ?? langDefaults?.indentSize ?? 2);
+
+  // Per-language wins over global. Any registered formatter id is allowed
+  // (registry's getFormatter safely falls back for unknown/unsupported ids);
+  // empty/unset => "prettier".
+  const perLangFormatter = settings?.formatterByLanguage?.[langKey];
+  const prefRaw = perLangFormatter ?? merged.preferredFormatter;
+  const preferredFormatter = prefRaw || "prettier";
+
+  // Build formatter settings with priority:
+  // per-language user > global user > language defaults > global defaults
+  const result: FormatterSettings = {
     indentSize,
-    useTabs: settings?.useTabs ?? langDefaults?.useTabs ?? false,
-    singleQuote: settings?.singleQuote ?? langDefaults?.singleQuote ?? true,
-    semi: settings?.semi ?? langDefaults?.semi ?? true,
-    trailingComma: settings?.trailingComma ?? "es5",
-    minify: settings?.minify ?? false,
-    preferredFormatter:
-      (settings?.preferredFormatter as
-        | "prettier"
-        | "js-beautify"
-        | "biome") ?? "prettier",
+    useTabs: merged.useTabs ?? langDefaults?.useTabs ?? false,
+    singleQuote: merged.singleQuote ?? langDefaults?.singleQuote ?? true,
+    semi: merged.semi ?? langDefaults?.semi ?? true,
+    trailingComma: merged.trailingComma ?? "es5",
+    minify: merged.minify ?? false,
+    preferredFormatter,
   };
+
+  // Forward optional formatter-specific settings. These were previously DROPPED
+  // here, silently no-op'ing js-beautify + WASM options. Only set keys the
+  // caller actually provided so formatter defaults still apply otherwise.
+  if (merged.e4x !== undefined) result.e4x = merged.e4x;
+  if (merged.spaceInEmptyParens !== undefined)
+    result.spaceInEmptyParens = merged.spaceInEmptyParens;
+  if (merged.unescapeStrings !== undefined)
+    result.unescapeStrings = merged.unescapeStrings;
+  if (merged.keepArrayIndentation !== undefined)
+    result.keepArrayIndentation = merged.keepArrayIndentation;
+  if (merged.keywordCase !== undefined) result.keywordCase = merged.keywordCase;
+  // Forward quote styles SEPARATELY (no shadowing): generic `quoteStyle` for
+  // JS/JSON formatters, `quoteStyleWasm` for WASM formatters.
+  if (merged.quoteStyle !== undefined) result.quoteStyle = merged.quoteStyle;
+  if (merged.quoteStyleWasm !== undefined)
+    result.quoteStyleWasm = merged.quoteStyleWasm;
+
+  return result;
 }
 
 /**
@@ -505,13 +528,27 @@ function setupContextMenu(): void {
     const language = CONTEXT_MENU_LANGUAGE_MAP[info.menuItemId as string];
     if (!language) return;
 
-    // Send message with error handling
+    // Send message with error handling. chrome.tabs.sendMessage reports async
+    // failures (no listener, chrome:// page, PDF viewer, etc.) via
+    // chrome.runtime.lastError in the callback — NOT by throwing. A bare
+    // try/catch never fires. Check lastError so the failure isn't silent.
     try {
-      chrome.tabs.sendMessage(tab.id, {
-        action: "formatSelection",
-        language,
-        code: info.selectionText,
-      });
+      chrome.tabs.sendMessage(
+        tab.id,
+        {
+          action: "formatSelection",
+          language,
+          code: info.selectionText,
+        },
+        () => {
+          if (chrome.runtime.lastError) {
+            console.error(
+              "[Code Formatter] Failed to send message to tab:",
+              chrome.runtime.lastError.message,
+            );
+          }
+        },
+      );
     } catch (error) {
       console.error("[Code Formatter] Failed to send message to tab:", error);
     }

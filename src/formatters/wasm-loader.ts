@@ -121,5 +121,8 @@ export async function loadWasmFormatter(
  */
 export function clearWasmCache(): void {
   wasmCache.clear();
+  // Also drop any in-flight load promises so a cleared cache can't be
+  // repopulated by a load that was already in progress.
+  wasmLoadPromises.clear();
   console.log("[WASM Loader] Cache cleared");
 }

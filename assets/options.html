@@ -8,10 +8,6 @@
       content="script-src 'self'; object-src 'none'; base-uri 'none'"
     />
     <title>Code Formatter Settings</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
     <style>
       :root {
         --primary-color: #4a6cf7;
@@ -432,10 +428,22 @@
     </style>
   </head>
   <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></symbol>
+      <symbol id="i-newspaper" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9h4"></path><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"></path></symbol>
+      <symbol id="i-indent" viewBox="0 0 24 24"><polyline points="3 8 7 12 3 16"></polyline><line x1="11" y1="6" x2="21" y2="6"></line><line x1="11" y1="12" x2="21" y2="12"></line><line x1="11" y1="18" x2="21" y2="18"></line></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1.1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.8-10-8.8Z"></path></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></symbol>
+      <symbol id="i-microchip" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"></path></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></symbol>
+    </svg>
     <div class="container">
       <header class="header">
         <div class="header-title">
-          <i class="fas fa-code header-icon"></i>
+          <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-code"></use></svg>
           <div>
             <h1>Code Formatter Settings</h1>
             <p class="header-subtitle">
@@ -443,7 +451,7 @@
             </p>
           </div>
           <a href="changelog.html" class="changelog-link" target="_blank">
-            <i class="fas fa-newspaper"></i>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-newspaper"></use></svg>
             What's New
           </a>
         </div>
@@ -453,7 +461,7 @@
         <div class="settings-grid">
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-indent card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-indent"></use></svg>
               <h2 class="card-title">Formatting</h2>
             </div>
 
@@ -519,7 +527,7 @@
 
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-palette card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-palette"></use></svg>
               <h2 class="card-title">Appearance</h2>
             </div>
 
@@ -588,7 +596,7 @@
           <!-- Editor Behavior -->
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-keyboard card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-keyboard"></use></svg>
               <h2 class="card-title">Editor Behavior</h2>
             </div>
 
@@ -631,7 +639,7 @@
           <!-- Site Settings -->
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-globe card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-globe"></use></svg>
               <h2 class="card-title">Site Settings</h2>
             </div>
 
@@ -653,7 +661,7 @@
           <!-- Formatter Selection -->
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-code card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-code"></use></svg>
               <h2 class="card-title">Formatter</h2>
             </div>
 
@@ -668,12 +676,31 @@
                 <option value="biome">Biome</option>
               </select>
             </div>
+
+            <div class="form-group">
+              <label class="form-label" for="language-profiles">
+                Per-language profiles
+                <small>
+                  JSON. <code>formatterByLanguage</code> maps a language to
+                  prettier/js-beautify/biome/ruff/gofmt/sql-formatter/yaml-formatter/toml-formatter; <code>languageSettings</code> is a
+                  per-language settings overlay. e.g.
+                  <code>{"formatterByLanguage":{"python":"prettier"},"languageSettings":{"python":{"indentSize":4}}}</code>
+                </small>
+              </label>
+              <textarea
+                class="form-control"
+                id="language-profiles"
+                rows="5"
+                style="font-family: monospace; resize: vertical;"
+                placeholder='{"formatterByLanguage": {}, "languageSettings": {}}'
+              ></textarea>
+            </div>
           </div>
 
           <!-- js-beautify Options -->
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-sliders-h card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-sliders"></use></svg>
               <h2 class="card-title">js-beautify Options</h2>
             </div>
 
@@ -721,7 +748,7 @@
           <!-- WASM Formatter Options -->
           <div class="settings-card">
             <div class="card-header">
-              <i class="fas fa-microchip card-icon"></i>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-microchip"></use></svg>
               <h2 class="card-title">WASM Formatter Options</h2>
             </div>
 
@@ -748,24 +775,13 @@
                 <option value="lower">lowercase</option>
               </select>
             </div>
-
-            <div class="form-group">
-              <label class="form-label" for="comma-position">
-                Comma Position
-                <small>(SQL, TOML formatting)</small>
-              </label>
-              <select class="form-control form-select" id="comma-position">
-                <option value="before">Before (leading commas)</option>
-                <option value="after">After (trailing commas)</option>
-              </select>
-            </div>
           </div>
         </div>
 
         <!-- Keyboard Shortcuts -->
         <div class="card">
           <div class="card-header">
-            <i class="fas fa-keyboard card-icon"></i>
+            <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-keyboard"></use></svg>
             <h2 class="card-title">Keyboard Shortcuts</h2>
           </div>
           <div class="card-body">
@@ -805,11 +821,11 @@
 
         <div class="actions">
           <button type="button" class="btn btn-secondary" id="reset-btn">
-            <i class="fas fa-undo"></i>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-undo"></use></svg>
             Reset to Defaults
           </button>
           <button type="submit" class="btn btn-primary" id="save-btn">
-            <i class="fas fa-save"></i>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em"><use href="#i-save"></use></svg>
             Save Settings
           </button>
         </div>

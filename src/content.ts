@@ -40,6 +40,8 @@ let currentEditorCode = "";
 let currentEditorLanguage = "";
 let isShowingOriginal = false;
 let originalPreElement: HTMLElement | null = null;
+let originalCodeSnapshot = "";
+let syntheticOriginalEl: HTMLElement | null = null;
 
 const contentCache = new LRUMap<string, string>(20);
 const eventCleanupFunctions: (() => void)[] = [];
@@ -105,11 +107,14 @@ function loadSettings(): Promise<void> {
         "keepArrayIndentation",
         "quoteStyleWasm",
         "keywordCase",
-        "commaPosition",
         "autoFormatOnType",
         "formatOnPasteMinLength",
         "minify",
         "ignoredSites",
+        // Formatter selection + track-1 per-language profiles
+        "preferredFormatter",
+        "formatterByLanguage",
+        "languageSettings",
       ],
       (result: Partial<ExtensionSettings>) => {
         Object.assign(currentSettings, result);
@@ -126,6 +131,8 @@ function loadSettings(): Promise<void> {
 }
 
 function saveSettings(): void {
+  // Any persisted setting change can alter formatter output; drop stale cache.
+  contentCache.clear();
   chrome.storage.sync.set(currentSettings, () => {
     if (chrome.runtime.lastError) {
       console.error(
@@ -137,33 +144,26 @@ function saveSettings(): void {
 }
 
 function simpleHash(str: string): string {
-  const SAMPLE_END = 8192;
-  const TAIL_LEN = 2048;
+  // Hash the ENTIRE string. A previous version sampled only the head + tail,
+  // which let two distinct documents with identical head/tail/length collide
+  // and return the wrong cached output. Full O(n) hashing avoids that.
   let hash = 0;
-
-  const end = str.length < SAMPLE_END ? str.length : SAMPLE_END;
-  for (let i = 0; i < end; i++) {
-    const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash = hash & hash; // coerce to int32
   }
-
-  if (str.length > SAMPLE_END) {
-    const start = str.length - TAIL_LEN;
-    for (let i = start; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash = hash & hash;
-    }
-    hash = (hash << 5) - hash + str.length;
-    hash = hash & hash;
-  }
-
   return hash.toString(36);
 }
 
+function settingsCacheKey(): string {
+  return JSON.stringify(currentSettings);
+}
+
 async function formatCode(code: string, language: string): Promise<string> {
-  const cacheKey = `${language}:${code.length}:${simpleHash(code)}`;
+  // The cache key MUST include all settings that affect output, not just the
+  // code. Otherwise toggling minify/indent/quotes/etc. returns a stale result
+  // for identical input. (Background caches too, but this local cache shadows it.)
+  const cacheKey = `${language}:${code.length}:${simpleHash(code)}:${settingsCacheKey()}`;
   const cached = contentCache.get(cacheKey);
   if (cached) return cached;
 
@@ -212,11 +212,26 @@ function toggleOriginalCode(): void {
   const statusBar = document.getElementById(ELEMENT_IDS.STATUS_BAR);
 
   if (isShowingOriginal) {
-    if (renderer) renderer.style.display = "none";
-    if (statusBar) statusBar.style.display = "none";
+    // NEVER blank the page. Only hide the renderer if we have an original to
+    // show: either the real source element, or a snapshot we synthesize.
     if (originalPreElement) {
+      if (renderer) renderer.style.display = "none";
+      if (statusBar) statusBar.style.display = "none";
       originalPreElement.style.display = "block";
       originalPreElement.style.paddingTop = "50px";
+    } else if (originalCodeSnapshot) {
+      const synth = document.createElement("pre");
+      synth.textContent = originalCodeSnapshot;
+      synth.style.cssText =
+        "position:absolute;top:50px;left:0;right:0;bottom:0;overflow:auto;padding:16px;margin:0;white-space:pre;";
+      document.body.appendChild(synth);
+      syntheticOriginalEl = synth;
+      if (renderer) renderer.style.display = "none";
+      if (statusBar) statusBar.style.display = "none";
+    } else {
+      // Nothing original to show; revert instead of blanking.
+      isShowingOriginal = false;
+      return;
     }
     document.body.classList.remove(CSS_CLASSES.LOADED);
     document.documentElement.classList.remove(CSS_CLASSES.LOADED);
@@ -226,6 +241,10 @@ function toggleOriginalCode(): void {
     if (originalPreElement) {
       originalPreElement.style.display = "none";
       originalPreElement.style.paddingTop = "";
+    }
+    if (syntheticOriginalEl) {
+      syntheticOriginalEl.remove();
+      syntheticOriginalEl = null;
     }
     document.body.classList.add(CSS_CLASSES.LOADED);
     document.documentElement.classList.add(CSS_CLASSES.LOADED);
@@ -248,8 +267,20 @@ function showLoadingSkeleton(): HTMLElement {
   return skeleton;
 }
 
+function findCodeElement(): HTMLElement | null {
+  // The code page's <pre> is not always a direct child of <body> (e.g.
+  // <article><pre class="language-js">…). `body > pre` misses those, which
+  // made extractOriginalCode fall back to formatting the WHOLE PAGE. Search
+  // the document for the first non-empty <pre> instead.
+  const pres = Array.from(document.querySelectorAll("pre")) as HTMLElement[];
+  for (const pre of pres) {
+    if ((pre.textContent || "").trim().length > 0) return pre;
+  }
+  return null;
+}
+
 function extractOriginalCode(): string {
-  const pre = document.querySelector("body > pre");
+  const pre = findCodeElement();
   if (pre?.textContent) return pre.textContent;
   // Fall back to the cheaper textContent (no forced layout/reflow) instead
   // of innerText, which would invoke expensive layout calculations on huge
@@ -296,8 +327,8 @@ async function autoFormatPage(): Promise<void> {
 
     if (!lang) {
       skeleton.remove();
-      const pre = document.querySelector("body > pre");
-      if (pre) (pre as HTMLElement).style.display = "block";
+      const pre = findCodeElement();
+      if (pre) pre.style.display = "block";
       showToast("Unable to detect code language.", "error");
       return;
     }
@@ -305,9 +336,8 @@ async function autoFormatPage(): Promise<void> {
     const formattedCode = await formatCode(code, lang);
 
     isShowingOriginal = false;
-    originalPreElement = document.querySelector(
-      "body > pre",
-    ) as HTMLElement | null;
+    originalCodeSnapshot = code;
+    originalPreElement = findCodeElement();
     if (originalPreElement) originalPreElement.style.display = "none";
 
     skeleton.remove();
@@ -374,7 +404,11 @@ async function autoFormatPage(): Promise<void> {
 }
 
 function setupMessageListener(): void {
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const listener = (
+    message: any,
+    _sender: chrome.runtime.MessageSender,
+    sendResponse: (response?: any) => void,
+  ): boolean => {
     if (message.action === "getLanguage") {
       const content = document.body.textContent || "";
       const limitedContent =
@@ -420,7 +454,12 @@ function setupMessageListener(): void {
     }
 
     return false;
-  });
+  };
+
+  chrome.runtime.onMessage.addListener(listener);
+  // Track removal so cleanup() can detach it (prevents stacked duplicate
+  // listeners if setupMessageListener runs again after cleanup).
+  eventCleanupFunctions.push(() => chrome.runtime.onMessage.removeListener(listener));
 }
 
 function setupFormatOnPaste(): void {
@@ -470,6 +509,31 @@ function setupFormatOnPaste(): void {
   });
 }
 
+async function copyToClipboard(text: string): Promise<void> {
+  // navigator.clipboard is undefined on insecure (http) pages and writeText can
+  // reject on permission denial. Never let a copy action throw unhandled.
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch (error) {
+    console.warn("[Code Formatter] Clipboard API failed, falling back:", error);
+  }
+  // Legacy fallback for insecure contexts.
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  } catch (error) {
+    console.warn("[Code Formatter] Copy to clipboard failed:", error);
+  }
+}
+
 function setupKeyboardShortcuts(): void {
   registerEventListener(document, "keydown", (e: Event) => {
     const keyEvent = e as KeyboardEvent;
@@ -477,7 +541,7 @@ function setupKeyboardShortcuts(): void {
     if (keyEvent.ctrlKey && keyEvent.shiftKey && keyEvent.key === "C") {
       keyEvent.preventDefault();
       if (currentEditorCode) {
-        navigator.clipboard.writeText(currentEditorCode);
+        void copyToClipboard(currentEditorCode);
       }
     }
 

@@ -81,7 +81,10 @@ export class RuffFormatter extends WasmFormatterBase {
     return mod.format(code, null, {
       indent_style: settings?.useTabs ? "tab" : "space",
       indent_width: settings?.indentSize ?? 4,
-      quote_style: settings?.quoteStyle ?? "preserve",
+      // @wasm-fmt/ruff_fmt quote_style: single|double|preserve. WASM-specific
+      // `quoteStyleWasm` (the "Python, Go, SQL, YAML, TOML" option) wins.
+      quote_style:
+        settings?.quoteStyleWasm ?? settings?.quoteStyle ?? "preserve",
     });
   }
 }
@@ -130,7 +133,10 @@ export class SqlFormatter extends WasmFormatterBase {
     settings?: FormatterSettings,
   ): string {
     return mod.format(code, {
-      keyword_case: settings?.keywordCase ?? "preserve",
+      // @wasm-fmt/sql_fmt uses `uppercase` (bool), NOT `keyword_case`, and has
+      // no "preserve": uppercase=false lowercases keywords. keywordCase:
+      //   "upper" -> uppercase=true; "lower"/"preserve" -> uppercase=false.
+      uppercase: settings?.keywordCase === "upper",
       indent_width: settings?.indentSize ?? 2,
     });
   }

@@ -9,7 +9,10 @@ import { DEFAULT_SETTINGS, AVAILABLE_THEMES, LANGUAGE_DEFAULTS } from "./shared/
 /**
  * Local settings interface — all properties required for options page binding
  */
-type FormatterSettings = Required<ExtensionSettings>;
+type FormatterSettings =     Required<Omit<ExtensionSettings, "formatterByLanguage" | "languageSettings">> & {
+      formatterByLanguage?: ExtensionSettings["formatterByLanguage"];
+      languageSettings?: ExtensionSettings["languageSettings"];
+    };
 
 /**
  * Type for notification display types
@@ -75,6 +78,8 @@ document.addEventListener("DOMContentLoaded", function (): void {
   const preferredFormatter: HTMLSelectElement | null = document.getElementById(
     "preferred-formatter",
   ) as HTMLSelectElement | null;
+  const languageProfiles: HTMLTextAreaElement | null =
+    document.getElementById("language-profiles") as HTMLTextAreaElement | null;
   const useTabs: HTMLInputElement | null = document.getElementById(
     "use-tabs",
   ) as HTMLInputElement | null;
@@ -106,9 +111,6 @@ document.addEventListener("DOMContentLoaded", function (): void {
   const keywordCase: HTMLSelectElement | null = document.getElementById(
     "keyword-case",
   ) as HTMLSelectElement | null;
-  const commaPosition: HTMLSelectElement | null = document.getElementById(
-    "comma-position",
-  ) as HTMLSelectElement | null;
 
   // Validate that all required elements exist
   if (
@@ -135,7 +137,6 @@ document.addEventListener("DOMContentLoaded", function (): void {
     !keepArrayIndentation ||
     !quoteStyleWasm ||
     !keywordCase ||
-    !commaPosition ||
     !useTabs ||
     !minifyMode ||
     !ignoredSites
@@ -156,25 +157,61 @@ document.addEventListener("DOMContentLoaded", function (): void {
    * @param type - The type of notification (success, error, warning)
    * @param duration - How long to show the notification in milliseconds
    */
+  // Track the hide timer so a second notification isn't cut short by the
+  // previous one's pending timeout, and clear stale timers.
+  let notificationTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Parse the per-language profiles JSON textarea safely. Returns `null` on
+  // invalid JSON so the caller can leave existing profiles untouched.
+  function parseLanguageProfiles(raw: string): {
+    formatterByLanguage?: ExtensionSettings["formatterByLanguage"];
+    languageSettings?: ExtensionSettings["languageSettings"];
+  } | null {
+    if (!raw.trim()) return { formatterByLanguage: {}, languageSettings: {} };
+    try {
+      const parsed = JSON.parse(raw) as {
+        formatterByLanguage?: ExtensionSettings["formatterByLanguage"];
+        languageSettings?: ExtensionSettings["languageSettings"];
+      };
+      return {
+        formatterByLanguage:
+          parsed.formatterByLanguage && typeof parsed.formatterByLanguage === "object"
+            ? parsed.formatterByLanguage
+            : {},
+        languageSettings:
+          parsed.languageSettings && typeof parsed.languageSettings === "object"
+            ? parsed.languageSettings
+            : {},
+      };
+    } catch (error) {
+      console.warn("[Code Formatter] Invalid per-language profiles JSON:", error);
+      return null;
+    }
+  }
+
   function showNotification(
     message: string,
     type: NotificationType = "success",
     duration: number = 3000,
   ): void {
-    notification!.textContent = message;
     notification!.className = `notification notification-${type}`;
 
-    // Set icon based on type
+    // Inline SVG icon (no external font dependency / offline-safe).
     const icon: HTMLElement = document.createElement("i");
+    const svgOpen =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">';
     switch (type) {
       case "success":
-        icon.className = "fas fa-check-circle";
+        icon.innerHTML =
+          svgOpen + '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
         break;
       case "error":
-        icon.className = "fas fa-exclamation-circle";
+        icon.innerHTML =
+          svgOpen + '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
         break;
       case "warning":
-        icon.className = "fas fa-exclamation-triangle";
+        icon.innerHTML =
+          svgOpen + '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
         break;
     }
 
@@ -184,8 +221,10 @@ document.addEventListener("DOMContentLoaded", function (): void {
 
     notification!.classList.add("show");
 
-    setTimeout((): void => {
+    if (notificationTimer) clearTimeout(notificationTimer);
+    notificationTimer = setTimeout((): void => {
       notification!.classList.remove("show");
+      notificationTimer = null;
     }, duration);
   }
 
@@ -224,7 +263,6 @@ document.addEventListener("DOMContentLoaded", function (): void {
       // WASM formatter options
       "quoteStyleWasm",
       "keywordCase",
-      "commaPosition",
       // Tabs/spaces
       "useTabs",
       // Minify + site ignore
@@ -232,6 +270,9 @@ document.addEventListener("DOMContentLoaded", function (): void {
       "ignoredSites",
       // Formatter selection
       "preferredFormatter",
+      // Track 1 per-language profiles
+      "formatterByLanguage",
+      "languageSettings",
     ];
 
     chrome.storage.sync.get(
@@ -299,8 +340,6 @@ document.addEventListener("DOMContentLoaded", function (): void {
         quoteStyleWasm!.value =
           result.quoteStyleWasm || defaultSettings.quoteStyleWasm;
         keywordCase!.value = result.keywordCase || defaultSettings.keywordCase;
-        commaPosition!.value =
-          result.commaPosition || defaultSettings.commaPosition;
 
         minifyMode!.checked =
           typeof result.minify === "boolean"
@@ -314,6 +353,18 @@ document.addEventListener("DOMContentLoaded", function (): void {
         preferredFormatter!.value =
           result.preferredFormatter ||
           (defaultSettings.preferredFormatter as string);
+
+        // Track 1 per-language profiles
+        if (languageProfiles) {
+          languageProfiles.value = JSON.stringify(
+            {
+              formatterByLanguage: result.formatterByLanguage ?? {},
+              languageSettings: result.languageSettings ?? {},
+            },
+            null,
+            2,
+          );
+        }
 
         syncLineHeightElements();
 
@@ -408,10 +459,6 @@ document.addEventListener("DOMContentLoaded", function (): void {
         keywordCase.value === "preserve"
           ? keywordCase.value
           : defaultSettings.keywordCase,
-      commaPosition:
-        commaPosition.value === "before" || commaPosition.value === "after"
-          ? commaPosition.value
-          : defaultSettings.commaPosition,
       minify: minifyMode.checked,
       ignoredSites: ignoredSites.value
         .split(/\r?\n/)
@@ -423,6 +470,7 @@ document.addEventListener("DOMContentLoaded", function (): void {
         preferredFormatter.value === "biome"
           ? preferredFormatter.value
           : "prettier",
+      ...(parseLanguageProfiles(languageProfiles?.value ?? "") ?? {}),
     };
 
     chrome.storage.sync.set(settings, function (): void {
@@ -474,9 +522,19 @@ document.addEventListener("DOMContentLoaded", function (): void {
     // WASM formatter options
     quoteStyleWasm.value = defaultSettings.quoteStyleWasm;
     keywordCase.value = defaultSettings.keywordCase;
-    commaPosition.value = defaultSettings.commaPosition;
     minifyMode.checked = defaultSettings.minify;
     ignoredSites.value = defaultSettings.ignoredSites.join("\n");
+    // Reset preferred formatter too, else the dropdown shows a stale value
+    // while storage is set to defaults (and a later Save re-persists stale).
+    preferredFormatter!.value = defaultSettings.preferredFormatter as string;
+    // Track 1: reset per-language profiles
+    if (languageProfiles) {
+      languageProfiles.value = JSON.stringify(
+        { formatterByLanguage: {}, languageSettings: {} },
+        null,
+        2,
+      );
+    }
 
     syncLineHeightElements();
 

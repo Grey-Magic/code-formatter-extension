@@ -23,7 +23,6 @@ export interface ExtensionSettings {
   // WASM formatter options
   quoteStyleWasm?: "single" | "double" | "preserve";
   keywordCase?: "upper" | "lower" | "preserve";
-  commaPosition?: "before" | "after";
   // Feature flags
   autoFormatOnType?: boolean;
   formatOnPasteMinLength?: number;
@@ -33,6 +32,16 @@ export interface ExtensionSettings {
   ignoredSites?: string[];
   // Formatter selection
   preferredFormatter?: "prettier" | "js-beautify" | "biome";
+  /**
+   * Track 1 — per-language formatter profiles. Per-language formatter id
+   * (normalized language key -> id); overrides `preferredFormatter`.
+   */
+  formatterByLanguage?: Record<string, string>;
+  /**
+   * Track 1 — per-language formatting-settings overlay applied on top of
+   * global settings + `LANGUAGE_DEFAULTS` for that language.
+   */
+  languageSettings?: Record<string, Partial<ExtensionSettings>>;
 }
 
 /** Available theme names */

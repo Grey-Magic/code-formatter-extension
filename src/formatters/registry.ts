@@ -34,8 +34,10 @@ class FormatterRegistry {
    * Register all default formatters
    */
   private registerDefaultFormatters(): void {
-    // Register formatters
-    this.register(new PrettierFormatter());
+    // Register formatters. Prettier is registered LAST among web-language
+    // claimants so that, with "last registered wins", Prettier owns the
+    // default for web languages when no preferredFormatter is given.
+    // (A caller-supplied preferredFormatter is always checked first.)
     this.register(new JsBeautifyFormatter());
     this.register(new RuffFormatter());
     this.register(new GofmtFormatter());
@@ -43,6 +45,7 @@ class FormatterRegistry {
     this.register(new YamlFormatter());
     this.register(new TomlFormatter());
     this.register(new BiomeFormatter());
+    this.register(new PrettierFormatter());
     this.register(new FallbackFormatter());
   }
 
@@ -55,8 +58,8 @@ class FormatterRegistry {
     // Map languages to this formatter
     formatter.metadata.languages.forEach((lang) => {
       const normalized = normalizeLanguage(lang);
-      // If multiple formatters support a language, the last one registered wins
-      // (Prettier overrides js-beautify for web languages)
+      // If multiple formatters support a language, the last one registered
+      // wins. Prettier is registered last so it owns web-language defaults.
       this.languageMap.set(normalized, formatter.metadata.id);
 
       // Track all formatters per language for the selector

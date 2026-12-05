@@ -198,10 +198,13 @@ function createHeader(): DocumentFragment {
   const title: HTMLHeadingElement = document.createElement("h1");
   title.textContent = "Code Formatter";
 
-  // Create version badge
+  // Create version badge. Prefer the real manifest version to avoid drift
+  // with the hardcoded `changelogData.version`.
   const versionBadge: HTMLSpanElement = document.createElement("span");
   versionBadge.className = "version-badge";
-  versionBadge.textContent = `v${changelogData.version}`;
+  versionBadge.textContent = `v${
+    chrome.runtime.getManifest().version || changelogData.version
+  }`;
 
   title.appendChild(versionBadge);
   fragment.appendChild(title);

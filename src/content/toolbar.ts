@@ -7,6 +7,7 @@ import {
   AVAILABLE_THEMES,
   EXTENSIONS_BY_LANGUAGE,
 } from "../shared/constants";
+import { t } from "../shared/i18n";
 import type { ExtensionSettings, ThemeName } from "../shared/types";
 import {
   searchHighlightEffect,
@@ -488,13 +489,14 @@ export function createToolbar(): HTMLElement {
   // Toggle Original/Formatted button
   const toggleOriginalBtn = createToolbarButton(
     ELEMENT_IDS.BUTTON_TOGGLE_ORIGINAL,
-    "Show Original Code",
+    t("showOriginal", "Show original"),
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><circle cx="11" cy="11" r="2"></circle></svg>',
     "Original",
   );
   toggleOriginalBtn.addEventListener("click", () => {
     onToggleOriginal?.();
-    toggleOriginalBtn.classList.toggle("active", true);
+    // Reflect actual state; onToggleOriginal toggles. Never force `true`.
+    toggleOriginalBtn.classList.toggle("active");
   });
   toolbar.appendChild(toggleOriginalBtn);
 
@@ -518,6 +520,11 @@ export function createToolbar(): HTMLElement {
     if (isVisible) {
       searchBar.style.display = "none";
       searchBtn.classList.remove("active");
+      // Clear any match highlights when hiding via the toolbar toggle,
+      // matching closeSearchBar (Escape / close button).
+      editorInstance?.dispatch({
+        effects: searchHighlightEffect.of(Decoration.none),
+      });
     } else {
       searchBar.style.display = "flex";
       searchBtn.classList.add("active");
@@ -565,22 +572,22 @@ export function createToolbar(): HTMLElement {
   // Copy button
   const copyBtn = createToolbarButton(
     ELEMENT_IDS.BUTTON_COPY,
-    "Copy",
+    t("copy", "Copy"),
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
-    "Copy",
+    t("copy", "Copy"),
   );
   copyBtn.addEventListener("click", () => {
     const code = onGetCode?.() ?? "";
-    navigator.clipboard.writeText(code);
+    void copyToClipboard(code);
   });
   toolbar.appendChild(copyBtn);
 
   // Download button
   const downloadBtn = createToolbarButton(
     ELEMENT_IDS.BUTTON_DOWNLOAD,
-    "Download",
+    t("download", "Download"),
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
-    "Download",
+    t("download", "Download"),
   );
   downloadBtn.addEventListener("click", () => {
     const code = onGetCode?.() ?? "";
@@ -607,6 +614,30 @@ export function getFileExtension(language: string): string {
   return EXTENSIONS_BY_LANGUAGE[language.toLowerCase()] || "txt";
 }
 
+async function copyToClipboard(text: string): Promise<void> {
+  // navigator.clipboard is undefined on insecure (http) pages; writeText can
+  // reject on permission denial. Never let a copy action throw unhandled.
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch (error) {
+    console.warn("[Code Formatter] Clipboard API failed, falling back:", error);
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  } catch (error) {
+    console.warn("[Code Formatter] Copy to clipboard failed:", error);
+  }
+}
+
 export function downloadCode(code: string, language: string): void {
   const ext = getFileExtension(language);
   const blob = new Blob([code], { type: "text/plain" });
@@ -615,7 +646,9 @@ export function downloadCode(code: string, language: string): void {
   a.href = url;
   a.download = `formatted.${ext}`;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoking synchronously in the same tick can cancel the download in some
+  // browsers; defer until after the click has been processed.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function updateSettings(settings: ExtensionSettings): void {

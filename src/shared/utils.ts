@@ -77,9 +77,6 @@ export class LRUMap<K, V> {
   }
 }
 
-const CODE_EXTENSIONS =
-  /\.(js|jsx|ts|tsx|mjs|cjs|json|py|pyi|go|rs|sql|html|htm|xml|css|scss|less|md|yml|yaml|toml|rb|lua|zig|dart)$/i;
-
 const SPECIAL_FILENAMES: Record<string, string> = {
   dockerfile: "dockerfile",
   makefile: "makefile",
@@ -93,8 +90,13 @@ const SPECIAL_FILENAMES: Record<string, string> = {
 };
 
 export function detectLanguageFromUrl(): string | null {
-  const url = window.location.href;
-  const match = url.match(CODE_EXTENSIONS);
+  // Use the canonical map-derived extension list (CODE_EXTENSIONS_RE) on the
+  // URL path with query/hash stripped. The previous hand-rolled `$`-anchored
+  // regex on the full href missed extensions like mdx/pyw AND broke on
+  // `file.js?x=1`.
+  const href = window.location.href || "";
+  const path = href.split(/[?#]/)[0];
+  const match = path.match(CODE_EXTENSIONS_RE);
 
   if (match) {
     const ext = match[1].toLowerCase();
@@ -105,10 +107,15 @@ export function detectLanguageFromUrl(): string | null {
 }
 
 export function formatFileSize(bytes: number): string {
-  if (bytes === 0) return "0 B";
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const sizes = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+  // Clamp index so >=1 TB doesn't index past the array (sizes[i] undefined)
+  // and negatives/NaN can't produce "undefined"/"NaN".
+  const i = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(k)),
+    sizes.length - 1,
+  );
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 

@@ -160,7 +160,7 @@ describe("Toolbar Module", () => {
   });
 
   describe("downloadCode", () => {
-    it("should create download link", () => {
+    it("should create download link", async () => {
       const originalURL = globalThis.URL;
       const createObjectURL = vi.fn(() => "blob:test");
       const revokeObjectURL = vi.fn();
@@ -177,6 +177,9 @@ describe("Toolbar Module", () => {
 
       expect(createObjectURL).toHaveBeenCalled();
       expect(clickSpy).toHaveBeenCalled();
+      // revokeObjectURL is deferred to a macrotask (not revoked in the same
+      // tick as click, which can cancel downloads); assert it still fires.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(revokeObjectURL).toHaveBeenCalled();
 
       clickSpy.mockRestore();
