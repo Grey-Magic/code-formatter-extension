@@ -15,13 +15,27 @@
     "package:firefox": "npm run build && zip -r code-formatter-firefox.zip . -x '*.map' 'node_modules/*' 'src/*' '.git/*' '*.md' '.gitignore' 'INSTALL.md' 'README.md' 'package.json' 'package-lock.json' 'tsconfig.json' 'vitest.config.ts' 'esbuild.config.js' '.tmp/*' '_locales/Base.txt' '*Zone.Identifier' '.prettierrc.json' '.eslintrc.json' '.prettierignore' 'code-formatter-chrome.zip'"
   },
   "keywords": [
+    "biome",
     "chrome-extension",
-    "firefox-extension",
+    "code-beautify",
     "code-formatter",
+    "codemirror",
+    "firefox-extension",
+    "formatter",
+    "go",
+    "javascript",
+    "js-beautify",
+    "mv3",
     "prettier",
-    "codemirror"
+    "python",
+    "sql",
+    "syntax-highlighting",
+    "toml",
+    "typescript",
+    "web-extension",
+    "yaml"
   ],
-  "author": "",
+  "author": "Grey-Magic",
   "license": "MIT",
   "devDependencies": {
     "@types/chrome": "^0.0.268",
@@ -66,5 +80,13 @@
     "codemirror": "^6.0.2",
     "js-beautify": "^1.14.0",
     "prettier": "^3.8.1"
+  },
+  "homepage": "https://github.com/Grey-Magic/code-formatter-extension",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Grey-Magic/code-formatter-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Grey-Magic/code-formatter-extension/issues"
   }
 }

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Code Formatter - JSON, CSS & JavaScript"
+    "message": "Code Formatter"
   },
   "extDescription": {
-    "message": "Code Formatter – all-in-one extension offering sophisticated syntax highlighting for CSS, JSON, and JavaScript."
+    "message": "Code Formatter - format & beautify code on any webpage in Chrome & Firefox. Prettier, js-beautify, Biome, Ruff, Gofmt, SQL, YAML, TOML + 28 languages. Works offline. No data collected."
   },
   "extShortName": {
     "message": "Code Formatter"

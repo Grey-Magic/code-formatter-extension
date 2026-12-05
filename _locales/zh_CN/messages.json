@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Code Formatter - JSON、CSS 和 JavaScript。"
+    "message": "Code Formatter"
   },
   "extDescription": {
-    "message": "Code Formatter--一体化扩展，为 CSS、JSON 和 JavaScript 提供复杂的语法高亮显示。"
+    "message": "Code Formatter - format & beautify code on any webpage in Chrome & Firefox. Prettier, js-beautify, Biome, Ruff, Gofmt, SQL, YAML, TOML + 28 languages. Works offline. No data collected."
   },
   "extShortName": {
     "message": "Code Formatter"
