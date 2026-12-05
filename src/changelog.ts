@@ -40,13 +40,23 @@ interface ChangelogData {
  * The changelog data containing version information and categorized changes
  */
 const changelogData: ChangelogData = {
-  version: "1.9.8",
-  date: "2026-09-02",
+  version: "1.9.9",
+  date: "2026-12-05",
   changes: [
     {
       type: "Fixed",
       items: [
-        "<strong>Homepage / New Tab Override</strong>: The extension no longer opens a tab on install or update, which was overriding users' custom <code>browser.startup.homepage</code> and <code>browser.newtab.url</code> preferences. The \"What's New\" changelog is still available from the options page.",
+        "<strong>Full audit — many hidden bugs fixed</strong>: nested <code>&lt;pre&gt;</code> no longer formats the whole page; robust “Original” view; formatting cache keyed on all settings + minify; SQL <code>keyword_case</code>→<code>uppercase</code>; js-beautify + WASM options that were silently dropped are now forwarded; registry/Prettier defaults corrected; <code>preferredFormatter</code> now actually loaded; async <code>chrome</code> error handling; listener cleanup; <code>revokeObjectURL</code> timing; guarded clipboard; and more.",
+        "<strong>Removed no-op “Comma Position” knob</strong>: the SQL/TOML WASM formatters don’t support comma positioning.",
+        "<strong>Offline / privacy</strong>: removed the Font Awesome CDN; icons are self-contained inline SVG. No external requests.",
+      ],
+    },
+    {
+      type: "New",
+      items: [
+        "<strong>Per-language profiles</strong>: per-language formatter + per-language formatting-settings overlay (e.g. Prettier for JS, Ruff for Python, SQL-formatter for SQL; different indent/quotes per language). Settings → Per-language profiles.",
+        "<strong>Localization</strong>: <code>chrome.i18n</code> wired with safe fallback; <code>copy</code>, <code>download</code>, <code>showOriginal</code> localized.",
+        "<strong>Changelog</strong>: version shown from the actual extension manifest.",
       ],
     },
   ],
@@ -56,6 +66,18 @@ const changelogData: ChangelogData = {
  * Earlier releases shown beneath the current one.
  */
 const previousReleases: ChangelogData[] = [
+  {
+    version: "1.9.8",
+    date: "2026-09-02",
+    changes: [
+      {
+        type: "Fixed",
+        items: [
+          "<strong>Homepage / New Tab Override</strong>: The extension no longer opens a tab on install or update, which was overriding users' custom <code>browser.startup.homepage</code> and <code>browser.newtab.url</code> preferences. The \"What's New\" changelog is still available from the options page.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.9.7",
     date: "2026-08-23",
