@@ -1,5 +1,13 @@
 # Code Formatter Extension
 
+[![Release](https://img.shields.io/github/v/release/Grey-Magic/code-formatter-extension?sort=semver)](https://github.com/Grey-Magic/code-formatter-extension/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Chrome](https://img.shields.io/badge/Chrome-MV3-yellow.svg)](https://github.com/Grey-Magic/code-formatter-extension#chrome)
+[![Firefox](https://img.shields.io/badge/Firefox-add--on-orange.svg)](https://addons.mozilla.org/en-CA/firefox/addon/web-code-formatter/)
+[![Tests](https://img.shields.io/badge/tests-152%20passing-brightgreen.svg)](#development)
+[![Works offline](https://img.shields.io/badge/offline-yes-brightgreen.svg)](#)
+[![No data collected](https://img.shields.io/badge/privacy-no%20data%20collected-brightgreen.svg)](#)
+
 A browser extension that formats source code directly in the browser with syntax highlighting, line numbers, collapsible sections, and multiple formatter backends.
 
 Works on any webpage showing source code. Automatically detects and formats:
